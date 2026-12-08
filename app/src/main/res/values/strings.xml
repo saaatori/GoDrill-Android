@@ -1,0 +1,36 @@
+<resources>
+    <string name="app_name">GoDrill</string>
+    <string name="app_subtitle">Go 后端面试刷题</string>
+
+    <string name="tab_home">首页</string>
+    <string name="tab_bank">题库</string>
+    <string name="tab_notebook">本子</string>
+    <string name="tab_me">我的</string>
+
+    <string name="home_due_title">今日待复习</string>
+    <string name="home_start_review">开始复习</string>
+    <string name="home_continue_practice">继续练习</string>
+    <string name="home_quick_random">随机刷</string>
+    <string name="home_quick_wrong">错题重练</string>
+    <string name="home_quick_favorite">收藏练习</string>
+    <string name="home_importing_seed">正在导入内置题库…</string>
+
+    <string name="action_submit">提交</string>
+    <string name="action_show_answer">查看参考答案</string>
+    <string name="action_ai_grade">AI 评分</string>
+    <string name="action_prev">上一题</string>
+    <string name="action_next">下一题</string>
+    <string name="action_finish">完成练习</string>
+    <string name="action_save">保存</string>
+    <string name="action_cancel">取消</string>
+    <string name="action_delete">删除</string>
+    <string name="action_restore">恢复</string>
+
+    <string name="rating_forgot">忘了</string>
+    <string name="rating_vague">模糊</string>
+    <string name="rating_remembered">记得</string>
+    <string name="rating_mastered">很熟</string>
+
+    <string name="reminder_channel_name">每日复习提醒</string>
+    <string name="reminder_channel_desc">提醒您完成今日到期的面试题复习</string>
+</resources>

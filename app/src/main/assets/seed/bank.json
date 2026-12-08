@@ -1,0 +1,385 @@
+{
+  "schemaVersion": 1,
+  "bankVersion": 1,
+  "name": "GoDrill 内置题库",
+  "description": "覆盖 Go 后端面试 14 大知识领域的精选种子题库",
+  "categories": [
+    { "id": "go-basic", "parentId": null, "name": "Go 语言基础", "sortOrder": 1 },
+    { "id": "go-basic-slice", "parentId": "go-basic", "name": "切片与数组", "sortOrder": 1 },
+    { "id": "go-basic-map", "parentId": "go-basic", "name": "map", "sortOrder": 2 },
+    { "id": "go-basic-defer", "parentId": "go-basic", "name": "defer/panic/recover", "sortOrder": 3 },
+    { "id": "go-concurrency", "parentId": null, "name": "Go 并发", "sortOrder": 2 },
+    { "id": "go-concurrency-chan", "parentId": "go-concurrency", "name": "channel 与 select", "sortOrder": 1 },
+    { "id": "go-concurrency-sync", "parentId": "go-concurrency", "name": "sync 包与 context", "sortOrder": 2 },
+    { "id": "go-runtime", "parentId": null, "name": "Go 运行时", "sortOrder": 3 },
+    { "id": "go-runtime-gmp", "parentId": "go-runtime", "name": "GMP 调度", "sortOrder": 1 },
+    { "id": "go-runtime-gc", "parentId": "go-runtime", "name": "垃圾回收与内存分配", "sortOrder": 2 },
+    { "id": "go-eng", "parentId": null, "name": "Go 工程化", "sortOrder": 4 },
+    { "id": "go-eng-perf", "parentId": "go-eng", "name": "pprof 与性能优化", "sortOrder": 1 },
+    { "id": "mysql", "parentId": null, "name": "MySQL", "sortOrder": 5 },
+    { "id": "mysql-index", "parentId": "mysql", "name": "索引与 SQL 优化", "sortOrder": 1 },
+    { "id": "mysql-mvcc", "parentId": "mysql", "name": "事务、锁与 MVCC", "sortOrder": 2 },
+    { "id": "postgresql", "parentId": null, "name": "PostgreSQL", "sortOrder": 6 },
+    { "id": "postgresql-mvcc", "parentId": "postgresql", "name": "架构与 MVCC", "sortOrder": 1 },
+    { "id": "redis", "parentId": null, "name": "Redis", "sortOrder": 7 },
+    { "id": "redis-cache", "parentId": "redis", "name": "缓存问题", "sortOrder": 1 },
+    { "id": "redis-struct", "parentId": "redis", "name": "数据结构与持久化", "sortOrder": 2 },
+    { "id": "mq", "parentId": null, "name": "消息队列", "sortOrder": 8 },
+    { "id": "mq-kafka", "parentId": "mq", "name": "Kafka 与可靠性", "sortOrder": 1 },
+    { "id": "nginx", "parentId": null, "name": "Nginx / 网关", "sortOrder": 9 },
+    { "id": "nginx-lb", "parentId": "nginx", "name": "负载均衡与限流", "sortOrder": 1 },
+    { "id": "network", "parentId": null, "name": "计算机网络", "sortOrder": 10 },
+    { "id": "network-tcp", "parentId": "network", "name": "TCP 与 HTTP", "sortOrder": 1 },
+    { "id": "os", "parentId": null, "name": "操作系统", "sortOrder": 11 },
+    { "id": "os-io", "parentId": "os", "name": "IO 模型与多路复用", "sortOrder": 1 },
+    { "id": "distributed", "parentId": null, "name": "分布式与微服务", "sortOrder": 12 },
+    { "id": "distributed-core", "parentId": "distributed", "name": "一致性与限流熔断", "sortOrder": 1 },
+    { "id": "design", "parentId": null, "name": "系统设计 / 场景题", "sortOrder": 13 },
+    { "id": "design-seckill", "parentId": "design", "name": "高并发场景设计", "sortOrder": 1 },
+    { "id": "cloud-native", "parentId": null, "name": "云原生", "sortOrder": 14 },
+    { "id": "cloud-native-k8s", "parentId": "cloud-native", "name": "Docker 与 Kubernetes", "sortOrder": 1 }
+  ],
+  "questions": [
+    {
+      "id": "go-basic-0001",
+      "type": "CODE_READING",
+      "categoryId": "go-basic-defer",
+      "difficulty": 2,
+      "tags": ["高频", "易错"],
+      "stem": "以下代码在 **Go 1.22+** 中输出什么？\n\n```go\npackage main\n\nimport \"fmt\"\n\nfunc main() {\n    for i := 0; i < 3; i++ {\n        defer func() { fmt.Print(i) }()\n    }\n}\n```",
+      "options": [
+        { "key": "A", "text": "012" },
+        { "key": "B", "text": "210" },
+        { "key": "C", "text": "333" },
+        { "key": "D", "text": "222" }
+      ],
+      "answerMode": "SINGLE",
+      "answer": ["B"],
+      "explanation": "Go 1.22 起，`for` 循环变量每次迭代都是独立变量，闭包分别捕获 0、1、2；defer 按 LIFO 顺序执行，因此输出 `210`。Go 1.21 及之前版本会输出 `333`。",
+      "sortOrder": 1,
+      "contentVersion": 1
+    },
+    {
+      "id": "go-basic-0002",
+      "type": "MULTI_CHOICE",
+      "categoryId": "go-basic-slice",
+      "difficulty": 2,
+      "tags": ["高频"],
+      "stem": "关于 Go 中 `slice` 的说法，以下哪些是**正确**的？",
+      "options": [
+        { "key": "A", "text": "slice 底层由指针、len、cap 三部分组成" },
+        { "key": "B", "text": "对 nil slice 执行 append 会触发 panic" },
+        { "key": "C", "text": "两个 slice 可能共享同一段底层数组" },
+        { "key": "D", "text": "slice 可以直接作为 map 的 key" }
+      ],
+      "answer": ["A", "C"],
+      "explanation": "对 nil slice 执行 `append` 是完全合法的；slice 不可比较（除与 nil 比较外），因此不能作为 map 的 key。",
+      "sortOrder": 2,
+      "contentVersion": 1
+    },
+    {
+      "id": "go-basic-0003",
+      "type": "TRUE_FALSE",
+      "categoryId": "go-basic-map",
+      "difficulty": 1,
+      "tags": ["易错"],
+      "stem": "在 Go 中，向一个未初始化的 `nil map` 写入键值对不会发生 panic，会自动初始化。",
+      "answer": false,
+      "explanation": "读取 `nil map` 会返回零值，但向 `nil map` 写入会直接触发 `panic: assignment to entry in nil map`。",
+      "sortOrder": 3,
+      "contentVersion": 1
+    },
+    {
+      "id": "go-concurrency-0001",
+      "type": "SINGLE_CHOICE",
+      "categoryId": "go-concurrency-chan",
+      "difficulty": 1,
+      "tags": ["高频"],
+      "stem": "向一个已经 `close` 的 channel 发送数据会发生什么？",
+      "options": [
+        { "key": "A", "text": "阻塞直到有接收者" },
+        { "key": "B", "text": "静默丢弃数据" },
+        { "key": "C", "text": "直接触发 panic" },
+        { "key": "D", "text": "返回 error" }
+      ],
+      "answer": ["C"],
+      "explanation": "向已关闭的 channel 发送数据会触发 `panic: send on closed channel`；从已关闭的 channel 接收则会立即返回剩余数据或零值。",
+      "sortOrder": 1,
+      "contentVersion": 1
+    },
+    {
+      "id": "go-concurrency-0002",
+      "type": "SHORT_ANSWER",
+      "categoryId": "go-concurrency-sync",
+      "difficulty": 2,
+      "tags": ["高频"],
+      "stem": "`sync.Mutex` 的正常模式和饥饿模式有什么区别？为什么要引入饥饿模式？",
+      "referenceAnswer": "- **正常模式**：等待的 goroutine 按 FIFO 排队，但被唤醒的 goroutine 会与新到达的 goroutine 竞争锁，新到达的 goroutine 因已在 CPU 上运行更容易抢到锁，吞吐量高。\n- **饥饿模式**：当某个 goroutine 等待超过 1ms 时切换为饥饿模式，锁的所有权直接移交给队列头部的等待者，新到达的 goroutine 直接排到队尾。\n- **目的**：防止高并发下队头 goroutine 长时间抢不到锁（尾延迟过大 / 饿死）。",
+      "keyPoints": [
+        "正常模式：唤醒者与新到达 goroutine 竞争，吞吐量高",
+        "饥饿模式触发条件：等待超过 1ms",
+        "饥饿模式行为：锁直接交给队头，新来者排到队尾",
+        "引入目的：避免尾延迟过大和 goroutine 饿死"
+      ],
+      "sortOrder": 2,
+      "contentVersion": 1
+    },
+    {
+      "id": "go-runtime-0001",
+      "type": "SINGLE_CHOICE",
+      "categoryId": "go-runtime-gmp",
+      "difficulty": 1,
+      "tags": ["高频"],
+      "stem": "GMP 调度模型中，P 的数量默认由什么决定？",
+      "options": [
+        { "key": "A", "text": "当前 goroutine 数量" },
+        { "key": "B", "text": "GOMAXPROCS，默认等于可用逻辑 CPU 核数" },
+        { "key": "C", "text": "固定为 256" },
+        { "key": "D", "text": "当前操作系统线程数" }
+      ],
+      "answer": ["B"],
+      "explanation": "P 的数量由 `GOMAXPROCS` 决定，默认等于可用逻辑 CPU 数（Go 1.25 起在容器环境下会自动感知 cgroup CPU 限额）。",
+      "sortOrder": 1,
+      "contentVersion": 1
+    },
+    {
+      "id": "go-runtime-0002",
+      "type": "SHORT_ANSWER",
+      "categoryId": "go-runtime-gc",
+      "difficulty": 3,
+      "tags": ["高频", "大厂真题"],
+      "stem": "简述 Go 垃圾回收的三色标记法以及混合写屏障（Hybrid Write Barrier）的作用。",
+      "referenceAnswer": "- **三色标记**：白色（未访问/待回收）、灰色（已访问但子对象未扫描完）、黑色（已访问且子对象已扫描完）。\n- **并发标记问题**：业务协程并发修改指针可能导致对象漏标（强/弱三色不变式被破坏）。\n- **混合写屏障**：结合插入写屏障与删除写屏障，GC 期间新创建对象直接标黑，被覆盖的旧引用和写入的新引用均标灰，从而避免重新扫描栈（消除 STW 栈重扫）。",
+      "keyPoints": [
+        "解释白、灰、黑三色的含义",
+        "说明并发标记下可能出现对象漏标",
+        "混合写屏障结合插入与删除写屏障，消除 STW 栈重扫"
+      ],
+      "sortOrder": 2,
+      "contentVersion": 1
+    },
+    {
+      "id": "go-eng-0001",
+      "type": "SINGLE_CHOICE",
+      "categoryId": "go-eng-perf",
+      "difficulty": 2,
+      "tags": ["工程实践"],
+      "stem": "排查 Go 服务内存持续上涨（疑似内存泄漏）时，使用 `pprof` 最常用哪个指标定位当前仍被引用的堆对象？",
+      "options": [
+        { "key": "A", "text": "inuse_space" },
+        { "key": "B", "text": "alloc_objects" },
+        { "key": "C", "text": "goroutine" },
+        { "key": "D", "text": "mutex" }
+      ],
+      "answer": ["A"],
+      "explanation": "`inuse_space` 显示当前常驻内存中的堆对象占用，适合定位内存泄漏；`alloc_space` / `alloc_objects` 适合定位高频临时分配导致的 GC 压力。",
+      "sortOrder": 1,
+      "contentVersion": 1
+    },
+    {
+      "id": "mysql-0001",
+      "type": "SINGLE_CHOICE",
+      "categoryId": "mysql-index",
+      "difficulty": 1,
+      "tags": ["高频"],
+      "stem": "InnoDB 引擎为什么选择 B+ 树而不是 B 树作为索引结构？",
+      "options": [
+        { "key": "A", "text": "B+ 树非叶子节点不存数据，单页可存更多键，树更矮且范围查询更高效" },
+        { "key": "B", "text": "B+ 树支持哈希等值查找，时间复杂度为 O(1)" },
+        { "key": "C", "text": "B 树不支持事务" },
+        { "key": "D", "text": "B+ 树不需要磁盘 IO" }
+      ],
+      "answer": ["A"],
+      "explanation": "B+ 树非叶子节点只存索引键与指针，扇出更大、树高更低（减少磁盘 IO）；叶子节点通过双向链表串联，非常适合范围查询和排序。",
+      "sortOrder": 1,
+      "contentVersion": 1
+    },
+    {
+      "id": "mysql-0002",
+      "type": "SHORT_ANSWER",
+      "categoryId": "mysql-mvcc",
+      "difficulty": 2,
+      "tags": ["高频"],
+      "stem": "InnoDB 的 MVCC 是如何实现的？RC 和 RR 隔离级别下 ReadView 的生成时机有何不同？",
+      "referenceAnswer": "- **实现原理**：依赖隐藏列（`trx_id`、`roll_pointer`）、`undo log` 版本链以及 `ReadView`。\n- **RC（读已提交）**：每次执行普通 `SELECT`（快照读）时都会生成一个新的 `ReadView`。\n- **RR（可重复读）**：只在事务中第一次执行普通 `SELECT` 时生成一次 `ReadView`，后续复用该视图。",
+      "keyPoints": [
+        "隐藏字段 trx_id 和 roll_pointer",
+        "undo log 构成的历史版本链",
+        "ReadView 决定版本可见性",
+        "RC 每次快照读生成新 ReadView，RR 仅首次快照读生成并复用"
+      ],
+      "sortOrder": 2,
+      "contentVersion": 1
+    },
+    {
+      "id": "postgresql-0001",
+      "type": "TRUE_FALSE",
+      "categoryId": "postgresql-mvcc",
+      "difficulty": 2,
+      "tags": ["高频"],
+      "stem": "PostgreSQL 的 MVCC 通过将旧版本数据写入独立的 undo log 来实现，因此不需要 VACUUM 清理死元组。",
+      "answer": false,
+      "explanation": "PostgreSQL 将新旧版本元组直接保存在表堆（heap）中，更新会产生死元组（dead tuple），必须依靠 `VACUUM` / `autovacuum` 回收空间并防止事务 ID 回卷。",
+      "sortOrder": 1,
+      "contentVersion": 1
+    },
+    {
+      "id": "redis-0001",
+      "type": "SHORT_ANSWER",
+      "categoryId": "redis-cache",
+      "difficulty": 2,
+      "tags": ["高频"],
+      "stem": "缓存穿透、缓存击穿、缓存雪崩分别是什么？各自如何解决？",
+      "referenceAnswer": "- **穿透**：查询数据库中也不存在的数据，请求每次都打到 DB。解决：布隆过滤器、缓存空值（短 TTL）、参数校验。\n- **击穿**：某个热点 key 过期瞬间，大量并发请求打到 DB。解决：互斥锁重建缓存（如 Go `singleflight`）、逻辑过期、热点 key 不过期。\n- **雪崩**：大量 key 同时过期或 Redis 宕机。解决：过期时间加随机值、多级缓存、Redis 高可用、限流降级。",
+      "keyPoints": [
+        "穿透：不存在的数据；布隆过滤器或缓存空值",
+        "击穿：单个热点 key 过期；互斥锁 / singleflight 或逻辑过期",
+        "雪崩：大量 key 同时失效或缓存宕机；随机 TTL、高可用、限流降级"
+      ],
+      "sortOrder": 1,
+      "contentVersion": 1
+    },
+    {
+      "id": "redis-0002",
+      "type": "SINGLE_CHOICE",
+      "categoryId": "redis-struct",
+      "difficulty": 2,
+      "tags": ["高频"],
+      "stem": "Redis 的 ZSet（有序集合）在元素较多时底层采用哪两种数据结构组合实现？",
+      "options": [
+        { "key": "A", "text": "红黑树 + 数组" },
+        { "key": "B", "text": "跳表（SkipList） + 哈希表（Dict）" },
+        { "key": "C", "text": "B+ 树 + 链表" },
+        { "key": "D", "text": "堆 + 位图" }
+      ],
+      "answer": ["B"],
+      "explanation": "ZSet 在元素较多时使用跳表支持 O(log N) 范围查询与排序，同时配合哈希表实现 O(1) 按成员查分数。",
+      "sortOrder": 2,
+      "contentVersion": 1
+    },
+    {
+      "id": "mq-0001",
+      "type": "MULTI_CHOICE",
+      "categoryId": "mq-kafka",
+      "difficulty": 2,
+      "tags": ["高频"],
+      "stem": "在 Kafka 中，为了尽量保证消息**不丢失**，通常会采取以下哪些措施？",
+      "options": [
+        { "key": "A", "text": "Producer 设置 acks=all（或 -1）并开启重试" },
+        { "key": "B", "text": "Broker 设置 replication.factor >= 3 且 min.insync.replicas >= 2" },
+        { "key": "C", "text": "Consumer 开启自动提交 offset（enable.auto.commit=true）" },
+        { "key": "D", "text": "Consumer 业务处理完成后再手动提交 offset" }
+      ],
+      "answer": ["A", "B", "D"],
+      "explanation": "自动提交 offset 可能在消息尚未处理完时就提交，进程崩溃会导致消息丢失；应改为业务处理成功后手动提交并做好消费幂等。",
+      "sortOrder": 1,
+      "contentVersion": 1
+    },
+    {
+      "id": "nginx-0001",
+      "type": "SINGLE_CHOICE",
+      "categoryId": "nginx-lb",
+      "difficulty": 1,
+      "tags": ["基础"],
+      "stem": "Nginx 的 `limit_req_zone` 模块底层采用的限流算法是？",
+      "options": [
+        { "key": "A", "text": "漏桶算法（Leaky Bucket）" },
+        { "key": "B", "text": "固定窗口计数器" },
+        { "key": "C", "text": "滑动日志" },
+        { "key": "D", "text": "一致性哈希" }
+      ],
+      "answer": ["A"],
+      "explanation": "Nginx 的 `ngx_http_limit_req_module` 基于漏桶算法平滑请求速率，配合 `burst` 与 `nodelay` 可处理突发流量。",
+      "sortOrder": 1,
+      "contentVersion": 1
+    },
+    {
+      "id": "network-0001",
+      "type": "SINGLE_CHOICE",
+      "categoryId": "network-tcp",
+      "difficulty": 2,
+      "tags": ["高频"],
+      "stem": "TCP 四次挥手中，主动关闭连接的一方在发送最后一个 ACK 后进入 `TIME_WAIT` 状态并等待 `2MSL`，其主要目的是？",
+      "options": [
+        { "key": "A", "text": "确保被动方收到最后的 ACK，并让网络中残留的旧报文段失效" },
+        { "key": "B", "text": "减少服务器内存占用" },
+        { "key": "C", "text": "加速端口复用" },
+        { "key": "D", "text": "完成 TLS 密钥协商" }
+      ],
+      "answer": ["A"],
+      "explanation": "等待 2MSL 一方面可重传丢失的最后一次 ACK，另一方面保证本次连接产生的所有报文从网络中消失，避免干扰后续同四元组的新连接。",
+      "sortOrder": 1,
+      "contentVersion": 1
+    },
+    {
+      "id": "os-0001",
+      "type": "SINGLE_CHOICE",
+      "categoryId": "os-io",
+      "difficulty": 2,
+      "tags": ["高频"],
+      "stem": "Linux `epoll` 相比 `select` 的核心优势不包括以下哪一项？",
+      "options": [
+        { "key": "A", "text": "没有最大文件描述符数量限制（如 1024）" },
+        { "key": "B", "text": "采用事件回调机制，只返回就绪的 fd，避免 O(n) 轮询" },
+        { "key": "C", "text": "内核通过红黑树管理 fd，无需每次调用都全量拷贝 fd 集合" },
+        { "key": "D", "text": "epoll 属于完全异步 IO（AIO），读写数据不需要用户态参与" }
+      ],
+      "answer": ["D"],
+      "explanation": "`epoll` 属于 IO 多路复用（同步非阻塞模型），内核通知就绪后仍需用户态调用 `read`/`write` 拷贝数据。",
+      "sortOrder": 1,
+      "contentVersion": 1
+    },
+    {
+      "id": "distributed-0001",
+      "type": "SHORT_ANSWER",
+      "categoryId": "distributed-core",
+      "difficulty": 2,
+      "tags": ["高频"],
+      "stem": "解释 CAP 定理，并说明为什么分布式系统中通常在 CP 和 AP 之间做权衡。",
+      "referenceAnswer": "- **CAP**：一致性（Consistency）、可用性（Availability）、分区容错性（Partition Tolerance）。\n- **权衡原因**：分布式网络必然存在分区故障（P 必须满足）。当发生网络分区时，系统要么拒绝部分写入以保证强一致（CP，如 etcd/ZooKeeper），要么允许各分区继续提供服务但可能读到旧数据（AP，如 Eureka/Cassandra）。",
+      "keyPoints": [
+        "准确说明 C、A、P 的定义",
+        "网络分区不可避免，P 必须保证",
+        "分区发生时只能在 C 与 A 之间二选一，并举例"
+      ],
+      "sortOrder": 1,
+      "contentVersion": 1
+    },
+    {
+      "id": "design-0001",
+      "type": "SCENARIO",
+      "categoryId": "design-seckill",
+      "difficulty": 3,
+      "tags": ["系统设计", "大厂真题"],
+      "stem": "设计一个电商秒杀系统，要求防止超卖、抗住瞬时高并发。请说明整体架构与关键设计点。",
+      "referenceAnswer": "1. **前端与接入层削峰**：静态资源 CDN、按钮防抖、验证码/答题、网关层按用户与 IP 限流。\n2. **缓存预热与库存预扣**：活动前将库存加载到 Redis，使用 **Lua 脚本**原子执行「检查库存 + 防重 + 扣减库存」。\n3. **异步下单**：预扣成功后将下单消息写入 Kafka/RocketMQ，消费者按 DB 承载能力匀速落库，DB 层用 `WHERE stock >= 1` 乐观锁兜底防超卖。\n4. **幂等与超时回补**：用户+商品唯一键防重复下单；订单超时未支付通过延迟队列/定时任务取消订单并回补 Redis 与 DB 库存。\n5. **稳定性保障**：热点商品隔离、服务降级与熔断。",
+      "keyPoints": [
+        "流量削峰：前端限流、验证码、MQ 异步下单",
+        "库存扣减：Redis 预扣（Lua 原子操作），DB 最终扣减用乐观锁",
+        "防重复下单：用户 + 商品维度幂等",
+        "热点隔离与降级、限流熔断",
+        "订单超时未支付回补库存"
+      ],
+      "sortOrder": 1,
+      "contentVersion": 1
+    },
+    {
+      "id": "cloud-native-0001",
+      "type": "SINGLE_CHOICE",
+      "categoryId": "cloud-native-k8s",
+      "difficulty": 2,
+      "tags": ["云原生"],
+      "stem": "在 Kubernetes 中，用于判断容器是否已准备好接收 Service 转发流量的探针是？",
+      "options": [
+        { "key": "A", "text": "livenessProbe" },
+        { "key": "B", "text": "readinessProbe" },
+        { "key": "C", "text": "startupProbe" },
+        { "key": "D", "text": "terminationProbe" }
+      ],
+      "answer": ["B"],
+      "explanation": "`readinessProbe` 失败时 Pod 会从 Service 的 Endpoints 中移除，不再接收流量；`livenessProbe` 失败则会触发 kubelet 重启容器。",
+      "sortOrder": 1,
+      "contentVersion": 1
+    }
+  ]
+}
