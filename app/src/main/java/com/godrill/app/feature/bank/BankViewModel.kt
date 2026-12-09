@@ -134,7 +134,9 @@ class BankViewModel @Inject constructor(
     fun createCategory(parentId: String?, name: String) {
         if (name.isBlank()) return
         viewModelScope.launch {
-            questionRepository.createCategory(parentId, name, sortOrder = 99)
+            val siblings = questionRepository.getAllCategories().filter { it.parentId == parentId }
+            val nextOrder = (siblings.maxOfOrNull { it.sortOrder } ?: 0) + 1
+            questionRepository.createCategory(parentId, name, nextOrder)
             _events.emit(BankEvent.ShowMessage("分类已创建"))
         }
     }
@@ -144,6 +146,27 @@ class BankViewModel @Inject constructor(
         viewModelScope.launch {
             questionRepository.updateCategory(categoryId, name, sortOrder)
             _events.emit(BankEvent.ShowMessage("分类已更新"))
+        }
+    }
+
+    /** 在同级内上移/下移分类：先规范化同级 sortOrder，再交换目标与相邻项 */
+    fun moveCategory(categoryId: String, up: Boolean) {
+        viewModelScope.launch {
+            val all = questionRepository.getAllCategories()
+            val target = all.firstOrNull { it.id == categoryId } ?: return@launch
+            val siblings = all
+                .filter { it.parentId == target.parentId }
+                .sortedWith(compareBy({ it.sortOrder }, { it.name }))
+            val index = siblings.indexOfFirst { it.id == categoryId }
+            if (index < 0) return@launch
+            val swapWith = if (up) index - 1 else index + 1
+            if (swapWith < 0 || swapWith >= siblings.size) return@launch
+            val order = siblings.map { it.id }.toMutableList()
+            java.util.Collections.swap(order, index, swapWith)
+            order.forEachIndexed { i, id ->
+                val cat = siblings.first { it.id == id }
+                questionRepository.updateCategory(id, cat.name, i + 1)
+            }
         }
     }
 

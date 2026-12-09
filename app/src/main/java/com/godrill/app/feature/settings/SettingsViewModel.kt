@@ -17,6 +17,7 @@ import com.godrill.app.data.bank.ExportScope
 import com.godrill.app.data.bank.ImportConflictPolicy
 import com.godrill.app.data.bank.ImportPreview
 import com.godrill.app.data.repository.QuestionRepository
+import com.godrill.app.domain.model.Category
 import com.godrill.app.domain.model.Question
 import com.godrill.app.feature.reminder.ReminderWorker
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -28,6 +29,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.io.File
@@ -51,6 +53,10 @@ class SettingsViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AiConfig())
 
     val hiddenQuestions: StateFlow<List<Question>> = questionRepository.observeHiddenQuestions()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val topCategories: StateFlow<List<Category>> = questionRepository.observeCategories()
+        .map { categories -> categories.filter { it.parentId == null } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     private val _messages = MutableSharedFlow<String>()
@@ -115,7 +121,8 @@ class SettingsViewModel @Inject constructor(
         _importPreview.value = null
     }
 
-    suspend fun exportBankJson(scope: ExportScope): String = bankImportExportManager.exportBank(scope)
+    suspend fun exportBankJson(scope: ExportScope, categoryId: String? = null): String =
+        bankImportExportManager.exportBank(scope, categoryId)
 
     fun suggestedBackupFileName(): String = backupManager.suggestedFileName()
 

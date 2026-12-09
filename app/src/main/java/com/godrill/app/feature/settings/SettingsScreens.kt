@@ -293,7 +293,10 @@ fun BankImportExportScreen(
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val preview by viewModel.importPreview.collectAsStateWithLifecycle()
+    val topCategories by viewModel.topCategories.collectAsStateWithLifecycle()
     var pendingExportScope by remember { mutableStateOf(ExportScope.ALL) }
+    var pendingExportCategoryId by remember { mutableStateOf<String?>(null) }
+    var showCategoryPicker by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) { viewModel.messages.collect { snackbarHostState.showSnackbar(it) } }
 
@@ -307,7 +310,7 @@ fun BankImportExportScreen(
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) {
             scope.launch {
-                val content = viewModel.exportBankJson(pendingExportScope)
+                val content = viewModel.exportBankJson(pendingExportScope, pendingExportCategoryId)
                 context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(content) }
                 snackbarHostState.showSnackbar("题库已导出")
             }
@@ -345,11 +348,42 @@ fun BankImportExportScreen(
             OutlinedButton(
                 onClick = {
                     pendingExportScope = ExportScope.USER_ONLY
+                    pendingExportCategoryId = null
                     exportLauncher.launch("godrill-bank-user.json")
                 },
                 modifier = Modifier.fillMaxWidth(),
             ) { Text("仅导出自建题目") }
+
+            OutlinedButton(
+                onClick = { showCategoryPicker = true },
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text("按分类导出") }
         }
+    }
+
+    if (showCategoryPicker) {
+        AlertDialog(
+            onDismissRequest = { showCategoryPicker = false },
+            title = { Text("选择要导出的一级分类") },
+            text = {
+                LazyColumn {
+                    items(topCategories, key = { it.id }) { category ->
+                        ListItem(
+                            headlineContent = { Text(category.name) },
+                            modifier = Modifier.clickable {
+                                pendingExportScope = ExportScope.BY_CATEGORY
+                                pendingExportCategoryId = category.id
+                                showCategoryPicker = false
+                                exportLauncher.launch("godrill-bank-${category.id}.json")
+                            },
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showCategoryPicker = false }) { Text("取消") }
+            },
+        )
     }
 
     preview?.let { p ->

@@ -17,6 +17,7 @@ sealed interface AppRoute : NavKey {
     @Serializable data object Me : AppRoute
 
     @Serializable data class CategoryQuestions(val categoryId: String, val categoryName: String) : AppRoute
+    @Serializable data object CategoryManager : AppRoute
     @Serializable data object RandomFilter : AppRoute
     @Serializable data object Search : AppRoute
 

@@ -25,6 +25,7 @@ import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.ui.NavDisplay
 import com.godrill.app.feature.aigrading.AiGradingScreen
 import com.godrill.app.feature.bank.BankScreen
+import com.godrill.app.feature.bank.CategoryManagerScreen
 import com.godrill.app.feature.bank.CategoryQuestionsScreen
 import com.godrill.app.feature.bank.RandomFilterScreen
 import com.godrill.app.feature.home.HomeScreen
@@ -118,6 +119,7 @@ fun GoDrillApp() {
                                 onOpenSearch = { navigate(AppRoute.Search) },
                                 onCreateQuestion = { navigate(AppRoute.QuestionEditor(null)) },
                                 onOpenPractice = { navigate(AppRoute.Practice(it)) },
+                                onOpenCategoryManager = { navigate(AppRoute.CategoryManager) },
                             )
 
                             AppRoute.Notebook -> NotebookScreen(
@@ -141,6 +143,10 @@ fun GoDrillApp() {
                                 onBack = { popBack() },
                                 onOpenQuestionDetail = { navigate(AppRoute.QuestionDetail(it)) },
                                 onOpenPractice = { navigate(AppRoute.Practice(it)) },
+                            )
+
+                            AppRoute.CategoryManager -> CategoryManagerScreen(
+                                onBack = { popBack() },
                             )
 
                             AppRoute.RandomFilter -> RandomFilterScreen(

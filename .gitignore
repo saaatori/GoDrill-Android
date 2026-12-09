@@ -12,3 +12,6 @@ local.properties
 .cxx
 *.jks
 *.keystore
+
+# 题库生成中间产物（最终以 assets/seed/bank.json 为准）
+docs/seed-gen/

@@ -18,6 +18,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AccountTree
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.PlayArrow
@@ -66,6 +67,7 @@ fun BankScreen(
     onOpenSearch: () -> Unit,
     onCreateQuestion: () -> Unit,
     onOpenPractice: (String) -> Unit,
+    onOpenCategoryManager: () -> Unit = {},
     viewModel: BankViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -89,6 +91,9 @@ fun BankScreen(
                 actions = {
                     IconButton(onClick = onOpenSearch) {
                         Icon(Icons.Default.Search, contentDescription = "搜索")
+                    }
+                    IconButton(onClick = onOpenCategoryManager) {
+                        Icon(Icons.Default.AccountTree, contentDescription = "分类管理")
                     }
                     IconButton(onClick = onCreateQuestion) {
                         Icon(Icons.Default.Add, contentDescription = "新增题目")
