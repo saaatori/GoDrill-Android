@@ -205,7 +205,8 @@ fun PracticeScreen(
                 if (!ansState.submitted) {
                     Button(
                         onClick = viewModel::submitObjective,
-                        enabled = ansState.selectedKeys.isNotEmpty() || ansState.selectedBoolean != null,
+                        enabled = !ansState.isSubmitting &&
+                            (ansState.selectedKeys.isNotEmpty() || ansState.selectedBoolean != null),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Text(stringResource(R.string.action_submit))
@@ -269,7 +270,7 @@ fun PracticeScreen(
                             val picked = ansState.selfRating == rating
                             FilledTonalButton(
                                 onClick = { viewModel.submitSubjectiveSelfRating(rating) },
-                                enabled = !ansState.submitted || picked,
+                                enabled = (!ansState.submitted && !ansState.isSubmitting) || picked,
                                 modifier = Modifier.weight(1f),
                             ) {
                                 Text(label, maxLines = 1)

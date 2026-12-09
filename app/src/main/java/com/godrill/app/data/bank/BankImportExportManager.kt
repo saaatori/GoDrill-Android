@@ -42,12 +42,19 @@ class BankImportExportManager @Inject constructor(
 
         val now = logicalDayProvider.nowMillis()
         val existingCatIds = db.categoryDao().getAll().map { it.id }.toSet()
+        val fileCatIds = bank.categories.map { it.id }.toSet()
+        val knownCatIds = existingCatIds + fileCatIds
         val existingQIds = db.questionDao().getAll().map { it.id }.toSet()
 
         val questions = runCatching { bank.questions.map { it.toDomain(DataSource.USER, now) } }
             .getOrElse { return Result.failure(IllegalArgumentException("题目字段格式非法：${it.message}")) }
 
-        val errors = validator.validateBatch(
+        // 父分类必须存在（文件内或数据库中），拒绝导入“孤儿分类”导致的题目不可达
+        val parentErrors = bank.categories
+            .filter { c -> !c.parentId.isNullOrBlank() && c.parentId !in knownCatIds }
+            .map { ValidationError(it.id, "S9", "父分类 '${it.parentId}' 不存在（既不在文件中也不在数据库中）") }
+
+        val errors = parentErrors + validator.validateBatch(
             categoryIdsInFile = bank.categories.map { it.id },
             existingCategoryIdsInDb = existingCatIds,
             questions = questions,

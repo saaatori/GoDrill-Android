@@ -15,6 +15,7 @@ import com.godrill.app.domain.judge.UserAnswer
 import com.godrill.app.domain.model.Attempt
 import com.godrill.app.domain.model.PracticeSession
 import com.godrill.app.domain.model.Question
+import com.godrill.app.domain.model.QuestionType
 import com.godrill.app.domain.model.SelfRating
 import com.godrill.app.domain.usecase.SubmitAnswerUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -28,6 +29,10 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.jsonPrimitive
 import javax.inject.Inject
 
 data class QuestionAnswerState(
@@ -36,6 +41,7 @@ data class QuestionAnswerState(
     val subjectiveText: String = "",
     val answerRevealed: Boolean = false,
     val submitted: Boolean = false,
+    val isSubmitting: Boolean = false,
     val judgeResult: JudgeResult? = null,
     val selfRating: SelfRating? = null,
     val attemptId: Long? = null,
@@ -113,6 +119,9 @@ class PracticeViewModel @Inject constructor(
                 return@launch
             }
             val safeIndex = session.currentIndex.coerceIn(0, visibleQuestions.lastIndex)
+            // 整体重建 answerStates：既清除上一组练习的残留状态，
+            // 也根据本会话已有的作答记录恢复“已提交”状态，防止进程重启后重复提交
+            val answerStates = restoreAnswerStates(sessionId, visibleQuestions)
             questionStartedAtMillis = System.currentTimeMillis()
             _uiState.update {
                 it.copy(
@@ -120,11 +129,60 @@ class PracticeViewModel @Inject constructor(
                     session = session,
                     questions = visibleQuestions,
                     currentIndex = safeIndex,
+                    answerStates = answerStates,
+                    isGradingAi = false,
                     aiConfigured = aiConfig.isConfigured,
                 )
             }
             refreshMetaForCurrent()
         }
+    }
+
+    private suspend fun restoreAnswerStates(
+        sessionId: String,
+        questions: List<Question>,
+    ): Map<String, QuestionAnswerState> {
+        val attempts = practiceRepository.getSessionAttempts(sessionId)
+        if (attempts.isEmpty()) return emptyMap()
+        val latestByQuestion = attempts
+            .groupBy { it.questionId }
+            .mapValues { (_, list) -> list.maxByOrNull { it.answeredAt } }
+
+        return questions.mapNotNull { q ->
+            val attempt = latestByQuestion[q.id] ?: return@mapNotNull null
+            var selectedKeys = emptySet<String>()
+            var selectedBoolean: Boolean? = null
+            attempt.userAnswer?.let { raw ->
+                runCatching {
+                    val element = json.parseToJsonElement(raw)
+                    when {
+                        element is JsonArray && q.type.isChoiceType ->
+                            selectedKeys = element.map { it.jsonPrimitive.content }.toSet()
+                        element is JsonPrimitive && element.booleanOrNull != null &&
+                            q.type == QuestionType.TRUE_FALSE ->
+                            selectedBoolean = element.booleanOrNull
+                    }
+                }
+            }
+            q.id to QuestionAnswerState(
+                selectedKeys = selectedKeys,
+                selectedBoolean = selectedBoolean,
+                subjectiveText = if (q.type.isObjective) "" else attempt.userAnswer.orEmpty().take(4000),
+                answerRevealed = true,
+                submitted = true,
+                judgeResult = if (q.type.isObjective) {
+                    JudgeResult(
+                        isCorrect = attempt.isCorrect == true,
+                        choiceResult = attempt.choiceResult,
+                        quality = attempt.selfRating,
+                    )
+                } else {
+                    null
+                },
+                selfRating = if (q.type.isObjective) null else SelfRating.fromQuality(attempt.selfRating),
+                attemptId = attempt.id,
+            )
+        }.toMap()
     }
 
     fun loadSummary(sessionId: String) {
@@ -183,7 +241,7 @@ class PracticeViewModel @Inject constructor(
         val state = _uiState.value
         val q = state.currentQuestion ?: return
         val current = state.answerStates[q.id] ?: QuestionAnswerState()
-        if (current.submitted) return
+        if (current.submitted || current.isSubmitting) return
 
         val userAnswer = when {
             q.type.isChoiceType -> {
@@ -196,6 +254,9 @@ class PracticeViewModel @Inject constructor(
             }
         }
 
+        // 同步标记 submitting，防止快速连点导致重复记账
+        updateAnswerState(q.id, current.copy(isSubmitting = true))
+
         viewModelScope.launch {
             val duration = (System.currentTimeMillis() - questionStartedAtMillis).coerceAtLeast(0L)
             val res = submitAnswerUseCase(
@@ -207,6 +268,7 @@ class PracticeViewModel @Inject constructor(
             updateAnswerState(
                 q.id,
                 current.copy(
+                    isSubmitting = false,
                     submitted = true,
                     answerRevealed = true,
                     judgeResult = res.judgeResult,
@@ -223,7 +285,10 @@ class PracticeViewModel @Inject constructor(
         val state = _uiState.value
         val q = state.currentQuestion ?: return
         val current = state.answerStates[q.id] ?: QuestionAnswerState()
-        if (current.submitted) return
+        if (current.submitted || current.isSubmitting) return
+
+        // 同步标记 submitting，防止连点导致重复自评
+        updateAnswerState(q.id, current.copy(isSubmitting = true))
 
         viewModelScope.launch {
             val duration = (System.currentTimeMillis() - questionStartedAtMillis).coerceAtLeast(0L)
@@ -237,6 +302,7 @@ class PracticeViewModel @Inject constructor(
             updateAnswerState(
                 q.id,
                 current.copy(
+                    isSubmitting = false,
                     submitted = true,
                     answerRevealed = true,
                     selfRating = rating,
@@ -254,8 +320,10 @@ class PracticeViewModel @Inject constructor(
             viewModelScope.launch { _events.emit(PracticeEvent.ShowMessage("请先输入您的作答内容")) }
             return
         }
+        if (_uiState.value.isGradingAi) return
+        // 同步标记评分中，防止连点重复请求
+        _uiState.update { it.copy(isGradingAi = true) }
         viewModelScope.launch {
-            _uiState.update { it.copy(isGradingAi = true) }
             when (val result = openAiCompatClient.gradeAnswer(q, current.subjectiveText)) {
                 is AiResult.Success -> {
                     val config = aiConfigDataSource.getConfig()

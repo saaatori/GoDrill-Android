@@ -121,14 +121,20 @@ class OpenAiCompatClient @Inject constructor(
         }
 
     private fun executeRequest(config: AiConfig, payload: ChatCompletionRequest): AiResult<String> {
-        val url = "${config.baseUrl.trimEnd('/')}/chat/completions"
-        val bodyStr = json.encodeToString(payload)
-        val request = Request.Builder()
-            .url(url)
-            .header("Authorization", "Bearer ${config.apiKey}")
-            .header("Content-Type", "application/json")
-            .post(bodyStr.toRequestBody("application/json; charset=utf-8".toMediaType()))
-            .build()
+        val url = "${config.baseUrl.trim().trimEnd('/')}/chat/completions"
+
+        // Request.Builder().url() 对畸形 URL 会抛 IllegalArgumentException，必须包裹防御
+        val request = try {
+            val bodyStr = json.encodeToString(payload)
+            Request.Builder()
+                .url(url)
+                .header("Authorization", "Bearer ${config.apiKey}")
+                .header("Content-Type", "application/json")
+                .post(bodyStr.toRequestBody("application/json; charset=utf-8".toMediaType()))
+                .build()
+        } catch (_: IllegalArgumentException) {
+            return AiResult.Error("接口地址格式不正确，请检查 Base URL（需以 http:// 或 https:// 开头）")
+        }
 
         return try {
             okHttpClient.newCall(request).execute().use { resp ->

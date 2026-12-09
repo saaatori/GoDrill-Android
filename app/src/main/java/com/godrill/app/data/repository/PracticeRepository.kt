@@ -9,7 +9,11 @@ import com.godrill.app.domain.model.Attempt
 import com.godrill.app.domain.model.PracticeSession
 import com.godrill.app.domain.model.ReviewState
 import com.godrill.app.domain.model.SessionStatus
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.Json
 import javax.inject.Inject
@@ -64,11 +68,29 @@ class PracticeRepository @Inject constructor(
     fun observeReviewState(questionId: String): Flow<ReviewState?> =
         reviewStateDao.observeByQuestion(questionId).map { it?.toDomain() }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     fun observeDueCount(): Flow<Int> =
-        reviewStateDao.observeDueCount(logicalDayProvider.today())
+        currentLogicalDayFlow().flatMapLatest { today ->
+            reviewStateDao.observeDueCount(today)
+        }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     fun observeDailyReviewedCount(): Flow<Int> =
-        attemptDao.observeDailyReviewedCount(logicalDayProvider.today())
+        currentLogicalDayFlow().flatMapLatest { today ->
+            attemptDao.observeDailyReviewedCount(today)
+        }
+
+    /**
+     * 持续输出的“今天”逻辑日：跨过凌晨 4:00 边界（或系统时钟变化）后，
+     * 会让下游 Flow 以新的一天重新查询，避免首页停留在昨天的复习数。
+     * 以 60 秒粒度轮询，仅在下游收集期间运行。
+     */
+    private fun currentLogicalDayFlow(): Flow<Long> = flow {
+        while (true) {
+            emit(logicalDayProvider.today())
+            delay(60_000)
+        }
+    }
 
     fun observeAiGradings(questionId: String): Flow<List<AiGradingRecord>> =
         aiGradingDao.observeByQuestion(questionId).map { list -> list.map { it.toDomain(json) } }

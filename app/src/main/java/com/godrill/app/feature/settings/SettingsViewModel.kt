@@ -139,8 +139,12 @@ class SettingsViewModel @Inject constructor(
     fun restoreAutoBackupFile(file: File) {
         viewModelScope.launch {
             val content = runCatching { file.readText() }.getOrNull() ?: return@launch
-            backupManager.restoreFromJson(content, createAutoBackup = false)
-                .onSuccess { _messages.emit("已从自动备份恢复") }
+            // 恢复前同样先自动备份当前数据，保证操作可撤销（FR-DATA-07）
+            backupManager.restoreFromJson(content, createAutoBackup = true)
+                .onSuccess {
+                    refreshAutoBackups()
+                    _messages.emit("已从自动备份恢复；恢复前的数据已自动备份，可用于撤销")
+                }
                 .onFailure { _messages.emit(it.message ?: "恢复失败") }
         }
     }

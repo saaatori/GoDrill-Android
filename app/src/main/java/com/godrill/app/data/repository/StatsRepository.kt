@@ -6,8 +6,12 @@ import com.godrill.app.core.time.LogicalDayProvider
 import com.godrill.app.data.mapper.toDomain
 import com.godrill.app.domain.model.Category
 import com.godrill.app.domain.model.MasteryLevel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -40,8 +44,24 @@ class StatsRepository @Inject constructor(
     private val db: GoDrillDatabase,
     private val logicalDayProvider: LogicalDayProvider,
 ) {
-    fun observeOverallStats(): Flow<OverallStats> {
-        val today = logicalDayProvider.today()
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun observeOverallStats(): Flow<OverallStats> =
+        currentLogicalDayFlow().flatMapLatest { today ->
+            observeOverallStatsForDay(today)
+        }
+
+    /**
+     * 持续输出的“今天”逻辑日：跨过凌晨 4:00 边界后以新的一天重算，
+     * 避免打卡、热力图与今日统计停留在昨天。仅在下游收集期间轮询。
+     */
+    private fun currentLogicalDayFlow(): Flow<Long> = flow {
+        while (true) {
+            emit(logicalDayProvider.today())
+            delay(60_000)
+        }
+    }
+
+    private fun observeOverallStatsForDay(today: Long): Flow<OverallStats> {
         val countsFlow = combine(
             db.attemptDao().observeTotalCount(),
             db.attemptDao().observeAttemptedQuestionIds(),
