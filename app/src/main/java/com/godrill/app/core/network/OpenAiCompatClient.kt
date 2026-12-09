@@ -66,7 +66,7 @@ class OpenAiCompatClient @Inject constructor(
             messages = listOf(ChatMessage("user", "ping")),
         )
         val start = System.currentTimeMillis()
-        when (val res = executeRequest(config, reqBody)) {
+        when (val res = executeRequest(config, reqBody, requireContent = false)) {
             is AiResult.Success -> AiResult.Success(System.currentTimeMillis() - start)
             is AiResult.Error -> res
         }
@@ -93,7 +93,7 @@ class OpenAiCompatClient @Inject constructor(
             )
 
             val start = System.currentTimeMillis()
-            var response = executeRequest(config, firstReq)
+            var response = executeRequest(config, firstReq, requireContent = true)
 
             // 400 且涉及 response_format 时自动降级重试并记住该 Base URL（§10.1）
             if (response is AiResult.Error && useResponseFormat &&
@@ -120,7 +120,11 @@ class OpenAiCompatClient @Inject constructor(
             }
         }
 
-    private fun executeRequest(config: AiConfig, payload: ChatCompletionRequest): AiResult<String> {
+    private fun executeRequest(
+        config: AiConfig,
+        payload: ChatCompletionRequest,
+        requireContent: Boolean = true,
+    ): AiResult<String> {
         val url = "${config.baseUrl.trim().trimEnd('/')}/chat/completions"
 
         // Request.Builder().url() 对畸形 URL 会抛 IllegalArgumentException，必须包裹防御
@@ -143,11 +147,27 @@ class OpenAiCompatClient @Inject constructor(
                     return AiResult.Error(mapHttpError(resp.code), raw)
                 }
                 val parsed = runCatching { json.decodeFromString<ChatCompletionResponse>(raw) }.getOrNull()
-                val content = parsed?.choices?.firstOrNull()?.message?.content
-                if (content.isNullOrBlank()) {
-                    AiResult.Error("AI 返回内容为空", raw)
+                val choices = parsed?.choices
+                if (choices.isNullOrEmpty()) {
+                    // HTTP 成功但结构不是 OpenAI 兼容格式
+                    AiResult.Error(
+                        "接口返回了无法识别的内容，请确认 Base URL 是 OpenAI 兼容端点（通常以 /v1 结尾）",
+                        raw,
+                    )
+                } else if (requireContent) {
+                    val content = choices.firstOrNull()?.message?.content
+                    if (content.isNullOrBlank()) {
+                        AiResult.Error(
+                            "AI 返回内容为空（若使用推理模型请改用标准对话模型，如 deepseek-chat）",
+                            raw,
+                        )
+                    } else {
+                        AiResult.Success(content)
+                    }
                 } else {
-                    AiResult.Success(content)
+                    // 测试连接：HTTP 成功且能解析出 choices 即视为连通（推理模型在
+                    // max_tokens 很小时 content 为空属于正常现象）
+                    AiResult.Success("")
                 }
             }
         } catch (_: IOException) {
