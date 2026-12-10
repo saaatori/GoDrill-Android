@@ -16,12 +16,14 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EditNote
+import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -70,6 +72,7 @@ fun QuestionDetailScreen(
     onEditNote: (String) -> Unit,
     onOpenPractice: (String) -> Unit,
     onOpenAiGrading: (Long) -> Unit,
+    onOpenAiChat: (String) -> Unit = {},
     viewModel: QuestionViewModel = hiltViewModel(),
 ) {
     val state by viewModel.detailState.collectAsStateWithLifecycle()
@@ -104,6 +107,9 @@ fun QuestionDetailScreen(
                         }
                         IconButton(onClick = { onEditNote(q.id) }) {
                             Icon(Icons.Default.EditNote, contentDescription = "写笔记")
+                        }
+                        IconButton(onClick = { onOpenAiChat(q.id) }) {
+                            Icon(Icons.Default.Forum, contentDescription = "AI 追问")
                         }
                         IconButton(onClick = { onEdit(q.id) }) {
                             Icon(Icons.Default.Edit, contentDescription = "编辑")
@@ -153,7 +159,22 @@ fun QuestionDetailScreen(
                 q.keyPoints.forEach { Text("• $it") }
             }
 
-            if (!q.explanation.isNullOrBlank()) {
+            if (q.explanation.isNullOrBlank()) {
+                if (state.aiConfigured) {
+                    OutlinedButton(
+                        onClick = { viewModel.generateExplanation(q.id) },
+                        enabled = !state.isGeneratingExplanation,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        if (state.isGeneratingExplanation) {
+                            CircularProgressIndicator(modifier = Modifier.padding(end = 8.dp))
+                            Text("AI 正在生成解析…")
+                        } else {
+                            Text("AI 生成解析")
+                        }
+                    }
+                }
+            } else {
                 Text("解析", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 MarkdownText(content = q.explanation)
             }

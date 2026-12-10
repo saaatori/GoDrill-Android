@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -17,16 +18,20 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -44,6 +49,8 @@ fun HomeScreen(
     onOpenPractice: (String) -> Unit,
     onOpenRandomFilter: () -> Unit,
     onGoBank: () -> Unit,
+    onOpenExamHome: () -> Unit = {},
+    onOpenExamTaking: (String) -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -180,7 +187,36 @@ fun HomeScreen(
                     Text(stringResource(R.string.home_quick_favorite))
                 }
             }
+            OutlinedButton(
+                onClick = onOpenExamHome,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text("📝 模拟考试（组卷 · 限时 · 成绩）")
+            }
         }
+    }
+
+    // 有进行中的模拟考试时，进入首页弹窗提示是否继续（杀进程后重启也可恢复）
+    val activeExam = state.activeExam
+    var examDialogDismissed by remember { mutableStateOf(false) }
+    if (activeExam != null && !examDialogDismissed) {
+        AlertDialog(
+            onDismissRequest = { examDialogDismissed = true },
+            title = { Text("有未完成的模拟考试") },
+            text = { Text("「${activeExam.title}」正在进行中，是否继续作答？\n（若已超时，进入后将自动交卷）") },
+            confirmButton = {
+                TextButton(onClick = {
+                    examDialogDismissed = true
+                    onOpenExamTaking(activeExam.id)
+                }) { Text("继续考试") }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    examDialogDismissed = true
+                    viewModel.abandonActiveExam()
+                }) { Text("放弃考试") }
+            },
+        )
     }
 }
 

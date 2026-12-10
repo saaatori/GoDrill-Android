@@ -27,6 +27,9 @@ class QuestionRepository @Inject constructor(
     private val logicalDayProvider: LogicalDayProvider,
     private val json: Json,
 ) {
+    companion object {
+        const val PENDING_REVIEW = "PENDING_REVIEW"
+    }
     private val categoryDao = db.categoryDao()
     private val questionDao = db.questionDao()
     private val tagDao = db.tagDao()
@@ -83,6 +86,7 @@ class QuestionRepository @Inject constructor(
                     source = DataSource.valueOf(existing.source),
                     isModified = markModified,
                     isHidden = existing.isHidden == 1,
+                    reviewStatus = existing.reviewStatus,
                     createdAt = existing.createdAt,
                     updatedAt = now,
                 ).toEntity(json)
@@ -91,6 +95,30 @@ class QuestionRepository @Inject constructor(
             replaceTags(question.id, question.tags)
         }
     }
+
+    /** AI 出题草稿入库：source=AI、review_status=PENDING_REVIEW，不进入练习/搜索/统计 */
+    suspend fun saveAIDraft(question: Question) {
+        val now = logicalDayProvider.nowMillis()
+        db.withTransaction {
+            questionDao.upsert(
+                question.copy(
+                    source = DataSource.AI,
+                    reviewStatus = PENDING_REVIEW,
+                    createdAt = now,
+                    updatedAt = now,
+                ).toEntity(json),
+            )
+            replaceTags(question.id, question.tags)
+        }
+    }
+
+    /** 采纳待审核题目：进入正式题库 */
+    suspend fun approveReviewQuestion(questionId: String) {
+        questionDao.clearReviewStatus(questionId, logicalDayProvider.nowMillis())
+    }
+
+    fun observePendingReview(): Flow<List<Question>> =
+        questionDao.observePendingReview().map { list -> list.map { it.toDomain(json) } }
 
     suspend fun restoreHiddenQuestion(questionId: String) {
         questionDao.setHidden(questionId, 0, logicalDayProvider.nowMillis())

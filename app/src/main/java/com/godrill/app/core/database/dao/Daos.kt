@@ -49,11 +49,14 @@ interface CategoryDao {
 
 @Dao
 interface QuestionDao {
-    @Query("SELECT * FROM question WHERE is_hidden = 0 ORDER BY sort_order ASC, id ASC")
+    @Query("SELECT * FROM question WHERE is_hidden = 0 AND review_status IS NULL ORDER BY sort_order ASC, id ASC")
     fun observeVisible(): Flow<List<QuestionEntity>>
 
-    @Query("SELECT * FROM question WHERE is_hidden = 1 ORDER BY updated_at DESC")
+    @Query("SELECT * FROM question WHERE is_hidden = 1 AND review_status IS NULL ORDER BY updated_at DESC")
     fun observeHidden(): Flow<List<QuestionEntity>>
+
+    @Query("SELECT * FROM question WHERE review_status = 'PENDING_REVIEW' AND is_hidden = 0 ORDER BY updated_at DESC")
+    fun observePendingReview(): Flow<List<QuestionEntity>>
 
     @Query("SELECT * FROM question ORDER BY sort_order ASC, id ASC")
     suspend fun getAll(): List<QuestionEntity>
@@ -64,13 +67,13 @@ interface QuestionDao {
     @Query("SELECT * FROM question WHERE id = :id")
     fun observeById(id: String): Flow<QuestionEntity?>
 
-    @Query("SELECT * FROM question WHERE id IN (:ids) AND is_hidden = 0")
+    @Query("SELECT * FROM question WHERE id IN (:ids) AND is_hidden = 0 AND review_status IS NULL")
     suspend fun getVisibleByIds(ids: List<String>): List<QuestionEntity>
 
-    @Query("SELECT * FROM question WHERE category_id IN (:categoryIds) AND is_hidden = 0 ORDER BY sort_order ASC, id ASC")
+    @Query("SELECT * FROM question WHERE category_id IN (:categoryIds) AND is_hidden = 0 AND review_status IS NULL ORDER BY sort_order ASC, id ASC")
     suspend fun getVisibleByCategories(categoryIds: List<String>): List<QuestionEntity>
 
-    @Query("SELECT COUNT(*) FROM question WHERE category_id = :categoryId")
+    @Query("SELECT COUNT(*) FROM question WHERE category_id = :categoryId AND review_status IS NULL")
     suspend fun countByCategory(categoryId: String): Int
 
     @Query(
@@ -79,7 +82,7 @@ interface QuestionDao {
         LEFT JOIN question_tag qt ON q.id = qt.question_id
         LEFT JOIN tag t ON qt.tag_id = t.id
         LEFT JOIN note n ON q.id = n.question_id
-        WHERE q.is_hidden = 0 AND (
+        WHERE q.is_hidden = 0 AND q.review_status IS NULL AND (
             q.stem LIKE '%' || :keyword || '%'
             OR q.reference_answer LIKE '%' || :keyword || '%'
             OR q.explanation LIKE '%' || :keyword || '%'
@@ -99,6 +102,9 @@ interface QuestionDao {
 
     @Query("UPDATE question SET is_hidden = :hidden, updated_at = :updatedAt WHERE id = :id")
     suspend fun setHidden(id: String, hidden: Int, updatedAt: Long)
+
+    @Query("UPDATE question SET review_status = NULL, updated_at = :updatedAt WHERE id = :id")
+    suspend fun clearReviewStatus(id: String, updatedAt: Long)
 
     @Query("DELETE FROM question WHERE id = :id")
     suspend fun deleteById(id: String)

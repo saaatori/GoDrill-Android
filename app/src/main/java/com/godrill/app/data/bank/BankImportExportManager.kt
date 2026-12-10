@@ -107,7 +107,7 @@ class BankImportExportManager @Inject constructor(
 
     suspend fun exportBank(scope: ExportScope, categoryId: String? = null): String {
         val categories = db.categoryDao().getAll().map { it.toDomain() }
-        val allQuestions = db.questionDao().getAll().filter { it.isHidden == 0 }
+        val allQuestions = db.questionDao().getAll().filter { it.isHidden == 0 && it.reviewStatus == null }
         val tagDao = db.tagDao()
 
         val filteredQuestions = when (scope) {

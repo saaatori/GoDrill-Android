@@ -2,6 +2,9 @@ package com.godrill.app.feature.question
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.godrill.app.core.datastore.AiConfigDataSource
+import com.godrill.app.core.network.AiResult
+import com.godrill.app.core.network.OpenAiCompatClient
 import com.godrill.app.data.repository.PracticeRepository
 import com.godrill.app.data.repository.QuestionRepository
 import com.godrill.app.domain.model.AiGradingRecord
@@ -33,6 +36,8 @@ data class QuestionDetailUiState(
     val reviewState: ReviewState? = null,
     val attempts: List<Attempt> = emptyList(),
     val aiGradings: List<AiGradingRecord> = emptyList(),
+    val aiConfigured: Boolean = false,
+    val isGeneratingExplanation: Boolean = false,
 )
 
 sealed interface QuestionEvent {
@@ -49,6 +54,8 @@ class QuestionViewModel @Inject constructor(
     private val deleteQuestionUseCase: DeleteQuestionUseCase,
     private val buildPracticeSessionUseCase: BuildPracticeSessionUseCase,
     private val questionValidator: QuestionValidator,
+    private val openAiCompatClient: OpenAiCompatClient,
+    private val aiConfigDataSource: AiConfigDataSource,
 ) : ViewModel() {
 
     private val _detailState = MutableStateFlow(QuestionDetailUiState())
@@ -68,16 +75,20 @@ class QuestionViewModel @Inject constructor(
 
     fun observeDetail(questionId: String) {
         viewModelScope.launch {
+            // combine 最多支持 5 个流，这里嵌套两组
             combine(
-                questionRepository.observeQuestion(questionId),
-                questionRepository.observeIsFavorite(questionId),
-                questionRepository.observeNote(questionId),
+                combine(
+                    questionRepository.observeQuestion(questionId),
+                    questionRepository.observeIsFavorite(questionId),
+                    questionRepository.observeNote(questionId),
+                ) { q, fav, note -> Triple(q, fav, note) },
                 practiceRepository.observeReviewState(questionId),
                 combine(
                     practiceRepository.observeQuestionAttempts(questionId),
                     practiceRepository.observeAiGradings(questionId),
-                ) { a, g -> a to g },
-            ) { q, fav, note, review, (attempts, gradings) ->
+                    aiConfigDataSource.configFlow,
+                ) { attempts, gradings, aiConfig -> Triple(attempts, gradings, aiConfig) },
+            ) { (q, fav, note), review, (attempts, gradings, aiConfig) ->
                 QuestionDetailUiState(
                     question = q,
                     isFavorite = fav,
@@ -85,8 +96,44 @@ class QuestionViewModel @Inject constructor(
                     reviewState = review,
                     attempts = attempts,
                     aiGradings = gradings,
+                    aiConfigured = aiConfig.isConfigured,
                 )
-            }.collect { _detailState.value = it }
+            }.collect { state ->
+                _detailState.value = _detailState.value.copy(
+                    question = state.question,
+                    isFavorite = state.isFavorite,
+                    note = state.note,
+                    reviewState = state.reviewState,
+                    attempts = state.attempts,
+                    aiGradings = state.aiGradings,
+                    aiConfigured = state.aiConfigured,
+                )
+            }
+        }
+    }
+
+    /** AI 生成解析：为缺少解析的题目补写（写入后内置题标记已修改，升级不覆盖） */
+    fun generateExplanation(questionId: String) {
+        if (_detailState.value.isGeneratingExplanation) return
+        viewModelScope.launch {
+            val question = questionRepository.getQuestion(questionId) ?: return@launch
+            if (!question.explanation.isNullOrBlank()) {
+                _events.emit(QuestionEvent.ShowMessage("该题已有解析"))
+                return@launch
+            }
+            _detailState.value = _detailState.value.copy(isGeneratingExplanation = true)
+            when (val res = openAiCompatClient.generateExplanation(question)) {
+                is AiResult.Success -> {
+                    val md = res.data.ifBlank { null }
+                    if (md != null) {
+                        questionRepository.saveQuestion(question.copy(explanation = md))
+                    } else {
+                        _events.emit(QuestionEvent.ShowMessage("AI 返回的解析为空，请重试"))
+                    }
+                }
+                is AiResult.Error -> _events.emit(QuestionEvent.ShowMessage(res.message))
+            }
+            _detailState.value = _detailState.value.copy(isGeneratingExplanation = false)
         }
     }
 

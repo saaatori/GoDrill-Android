@@ -69,6 +69,8 @@ import kotlinx.coroutines.launch
 fun MeScreen(
     onOpenStats: () -> Unit,
     onOpenAiConfig: () -> Unit,
+    onOpenAiGenerate: () -> Unit = {},
+    onOpenExamHome: () -> Unit = {},
     onOpenBackupRestore: () -> Unit,
     onOpenBankImportExport: () -> Unit,
     onOpenHiddenQuestions: () -> Unit,
@@ -109,6 +111,10 @@ fun MeScreen(
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column {
                     MeMenuItem("AI 配置", onOpenAiConfig)
+                    HorizontalDivider()
+                    MeMenuItem("AI 出题与审核", onOpenAiGenerate)
+                    HorizontalDivider()
+                    MeMenuItem("模拟考试", onOpenExamHome)
                     HorizontalDivider()
                     MeMenuItem("备份与恢复", onOpenBackupRestore)
                     HorizontalDivider()

@@ -40,6 +40,7 @@ data class QuestionEntity(
     @ColumnInfo(name = "content_version") val contentVersion: Int = 1,
     @ColumnInfo(name = "is_modified") val isModified: Int = 0,
     @ColumnInfo(name = "is_hidden") val isHidden: Int = 0,
+    @ColumnInfo(name = "review_status") val reviewStatus: String? = null,
     @ColumnInfo(name = "created_at") val createdAt: Long = 0L,
     @ColumnInfo(name = "updated_at") val updatedAt: Long = 0L,
 )

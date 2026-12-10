@@ -49,7 +49,7 @@ data class FullBackupDto(
 }
 
 @Serializable data class BackupCategory(val id: String, val parentId: String? = null, val name: String, val sortOrder: Int, val source: String, val isModified: Int)
-@Serializable data class BackupQuestion(val id: String, val type: String, val categoryId: String, val difficulty: Int, val stem: String, val options: String? = null, val answerMode: String? = null, val answer: String? = null, val referenceAnswer: String? = null, val keyPoints: String? = null, val explanation: String? = null, val sortOrder: Int, val source: String, val contentVersion: Int, val isModified: Int, val isHidden: Int, val createdAt: Long, val updatedAt: Long)
+@Serializable data class BackupQuestion(val id: String, val type: String, val categoryId: String, val difficulty: Int, val stem: String, val options: String? = null, val answerMode: String? = null, val answer: String? = null, val referenceAnswer: String? = null, val keyPoints: String? = null, val explanation: String? = null, val sortOrder: Int, val source: String, val contentVersion: Int, val isModified: Int, val isHidden: Int, val reviewStatus: String? = null, val createdAt: Long, val updatedAt: Long)
 @Serializable data class BackupTag(val id: Long, val name: String)
 @Serializable data class BackupQuestionTag(val questionId: String, val tagId: Long)
 @Serializable data class BackupAttempt(val id: Long, val questionId: String, val sessionId: String? = null, val userAnswer: String? = null, val isCorrect: Int? = null, val choiceResult: String? = null, val selfRating: Int, val durationMs: Long, val logicalDay: Long, val answeredAt: Long)
@@ -86,7 +86,7 @@ class BackupManager @Inject constructor(
             exportedAt = System.currentTimeMillis(),
             settings = settingsDataSource.getSettings(),
             categories = db.categoryDao().getAll().map { BackupCategory(it.id, it.parentId, it.name, it.sortOrder, it.source, it.isModified) },
-            questions = db.questionDao().getAll().map { BackupQuestion(it.id, it.type, it.categoryId, it.difficulty, it.stem, it.options, it.answerMode, it.answer, it.referenceAnswer, it.keyPoints, it.explanation, it.sortOrder, it.source, it.contentVersion, it.isModified, it.isHidden, it.createdAt, it.updatedAt) },
+            questions = db.questionDao().getAll().map { BackupQuestion(it.id, it.type, it.categoryId, it.difficulty, it.stem, it.options, it.answerMode, it.answer, it.referenceAnswer, it.keyPoints, it.explanation, it.sortOrder, it.source, it.contentVersion, it.isModified, it.isHidden, it.reviewStatus, it.createdAt, it.updatedAt) },
             tags = db.tagDao().getAllTags().map { BackupTag(it.id, it.name) },
             questionTags = db.tagDao().getAllQuestionTags().map { BackupQuestionTag(it.questionId, it.tagId) },
             attempts = db.attemptDao().getAll().map { BackupAttempt(it.id, it.questionId, it.sessionId, it.userAnswer, it.isCorrect, it.choiceResult, it.selfRating, it.durationMs, it.logicalDay, it.answeredAt) },
@@ -127,7 +127,7 @@ class BackupManager @Inject constructor(
                 db.categoryDao().deleteAll()
 
                 db.categoryDao().upsertAll(dto.categories.map { CategoryEntity(it.id, it.parentId, it.name, it.sortOrder, it.source, it.isModified) })
-                db.questionDao().upsertAll(dto.questions.map { QuestionEntity(it.id, it.type, it.categoryId, it.difficulty, it.stem, it.options, it.answerMode, it.answer, it.referenceAnswer, it.keyPoints, it.explanation, it.sortOrder, it.source, it.contentVersion, it.isModified, it.isHidden, it.createdAt, it.updatedAt) })
+                db.questionDao().upsertAll(dto.questions.map { QuestionEntity(it.id, it.type, it.categoryId, it.difficulty, it.stem, it.options, it.answerMode, it.answer, it.referenceAnswer, it.keyPoints, it.explanation, it.sortOrder, it.source, it.contentVersion, it.isModified, it.isHidden, it.reviewStatus, it.createdAt, it.updatedAt) })
                 dto.tags.forEach { db.tagDao().insertTag(TagEntity(it.id, it.name)) }
                 db.tagDao().insertQuestionTags(dto.questionTags.map { QuestionTagEntity(it.questionId, it.tagId) })
                 db.attemptDao().insertAll(dto.attempts.map { AttemptEntity(it.id, it.questionId, it.sessionId, it.userAnswer, it.isCorrect, it.choiceResult, it.selfRating, it.durationMs, it.logicalDay, it.answeredAt) })

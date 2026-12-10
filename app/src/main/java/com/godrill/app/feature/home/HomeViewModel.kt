@@ -2,6 +2,8 @@ package com.godrill.app.feature.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.godrill.app.core.database.GoDrillDatabase
+import com.godrill.app.core.database.entity.ExamEntity
 import com.godrill.app.core.datastore.SettingsDataSource
 import com.godrill.app.core.time.LogicalDayProvider
 import com.godrill.app.data.repository.PracticeRepository
@@ -27,6 +29,7 @@ data class HomeUiState(
     val dailyReviewedCount: Int = 0,
     val dailyReviewLimit: Int = 100,
     val activeSession: PracticeSession? = null,
+    val activeExam: ExamEntity? = null,
     val currentStreak: Int = 0,
     val heatmap: Map<Long, Int> = emptyMap(),
     val todayLogicalDay: Long = 0L,
@@ -44,6 +47,7 @@ class HomeViewModel @Inject constructor(
     private val statsRepository: StatsRepository,
     private val settingsDataSource: SettingsDataSource,
     private val seedMerger: SeedMerger,
+    private val db: GoDrillDatabase,
     private val logicalDayProvider: LogicalDayProvider,
     private val buildPracticeSessionUseCase: BuildPracticeSessionUseCase,
 ) : ViewModel() {
@@ -52,24 +56,40 @@ class HomeViewModel @Inject constructor(
     val events: SharedFlow<HomeEvent> = _events.asSharedFlow()
 
     val uiState: StateFlow<HomeUiState> = combine(
-        seedMerger.isImporting,
-        practiceRepository.observeDueCount(),
+        // combine 最多 5 个流，嵌套分组
+        combine(
+            seedMerger.isImporting,
+            practiceRepository.observeDueCount(),
+        ) { importing, due -> importing to due },
         practiceRepository.observeDailyReviewedCount(),
         practiceRepository.observeActiveSession(),
+        db.examDao().observeActive(),
         combine(statsRepository.observeOverallStats(), settingsDataSource.settingsFlow) { s, cfg -> s to cfg },
-    ) { importing, dueCount, reviewedToday, activeSession, (stats, settings) ->
+    ) { (importing, dueCount), reviewedToday, activeSession, activeExam, (stats, settings) ->
         HomeUiState(
             isImportingSeed = importing,
             dueCount = dueCount,
             dailyReviewedCount = reviewedToday,
             dailyReviewLimit = settings.dailyReviewLimit,
             activeSession = activeSession,
+            activeExam = activeExam,
             currentStreak = stats.streak.currentStreak,
             heatmap = stats.heatmap,
             todayLogicalDay = logicalDayProvider.today(),
             totalQuestions = stats.totalQuestions,
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
+    // Lazily 而非 WhileSubscribed：保证离开首页期间（如考试中交卷）Room 失效通知
+    // 仍会更新缓存，返回首页时 activeExam 不会是已结束考试的过期值
+    }.stateIn(viewModelScope, SharingStarted.Lazily, HomeUiState())
+
+    /** 从首页弹窗放弃进行中的考试（不产生任何作答记录） */
+    fun abandonActiveExam() {
+        viewModelScope.launch {
+            db.examDao().getActive()?.let {
+                db.examDao().updateStatus(it.id, "ABANDONED", logicalDayProvider.nowMillis())
+            }
+        }
+    }
 
     fun startQuickPractice(mode: PracticeMode) {
         viewModelScope.launch {

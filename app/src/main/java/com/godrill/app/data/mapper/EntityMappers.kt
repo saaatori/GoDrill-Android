@@ -85,6 +85,7 @@ fun QuestionEntity.toDomain(json: Json, tags: List<String> = emptyList()): Quest
         contentVersion = contentVersion,
         isModified = isModified == 1,
         isHidden = isHidden == 1,
+        reviewStatus = reviewStatus,
         createdAt = createdAt,
         updatedAt = updatedAt,
     )
@@ -113,6 +114,7 @@ fun Question.toEntity(json: Json): QuestionEntity {
         contentVersion = contentVersion,
         isModified = if (isModified) 1 else 0,
         isHidden = if (isHidden) 1 else 0,
+        reviewStatus = reviewStatus,
         createdAt = createdAt,
         updatedAt = updatedAt,
     )

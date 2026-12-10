@@ -107,6 +107,8 @@ data class Question(
     val contentVersion: Int = 1,
     val isModified: Boolean = false,
     val isHidden: Boolean = false,
+    /** AI 出题草稿的审核状态；NULL = 正式题目，PENDING_REVIEW = 待审核 */
+    val reviewStatus: String? = null,
     val createdAt: Long = 0L,
     val updatedAt: Long = 0L,
 ) {

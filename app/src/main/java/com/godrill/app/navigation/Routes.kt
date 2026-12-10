@@ -30,6 +30,12 @@ sealed interface AppRoute : NavKey {
 
     @Serializable data object Stats : AppRoute
     @Serializable data object AiConfig : AppRoute
+    @Serializable data object AiGenerate : AppRoute
+    @Serializable data class AiChat(val questionId: String) : AppRoute
+    @Serializable data object ExamHome : AppRoute
+    @Serializable data object ExamSetup : AppRoute
+    @Serializable data class ExamTaking(val examId: String) : AppRoute
+    @Serializable data class ExamResult(val examId: String) : AppRoute
     @Serializable data object BackupRestore : AppRoute
     @Serializable data object BankImportExport : AppRoute
     @Serializable data object HiddenQuestions : AppRoute

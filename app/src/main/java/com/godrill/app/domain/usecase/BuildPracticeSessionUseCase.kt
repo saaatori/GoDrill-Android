@@ -58,7 +58,7 @@ class BuildPracticeSessionUseCase @Inject constructor(
             PracticeMode.WRONG_BOOK -> {
                 val wrongIds = db.wrongBookDao().getAll().map { it.questionId }.toSet()
                 db.questionDao().getAll()
-                    .filter { it.isHidden == 0 && it.id in wrongIds }
+                    .filter { it.isHidden == 0 && it.reviewStatus == null && it.id in wrongIds }
                     .filter { expandedCategoryIds.isEmpty() || it.categoryId in expandedCategoryIds }
                     .map { it.id }
                     .shuffled()
@@ -68,7 +68,7 @@ class BuildPracticeSessionUseCase @Inject constructor(
             PracticeMode.FAVORITE -> {
                 val favIds = db.favoriteDao().getAll().map { it.questionId }.toSet()
                 db.questionDao().getAll()
-                    .filter { it.isHidden == 0 && it.id in favIds }
+                    .filter { it.isHidden == 0 && it.reviewStatus == null && it.id in favIds }
                     .filter { expandedCategoryIds.isEmpty() || it.categoryId in expandedCategoryIds }
                     .map { it.id }
                     .shuffled()
@@ -79,7 +79,7 @@ class BuildPracticeSessionUseCase @Inject constructor(
                 val attemptedIds = db.attemptDao().getAll().map { it.questionId }.toSet()
                 val wrongIds = db.wrongBookDao().getAll().map { it.questionId }.toSet()
                 val candidates = db.questionDao().getAll()
-                    .filter { it.isHidden == 0 }
+                    .filter { it.isHidden == 0 && it.reviewStatus == null }
                     .filter { expandedCategoryIds.isEmpty() || it.categoryId in expandedCategoryIds }
                     .filter { filter.difficulties.isEmpty() || it.difficulty in filter.difficulties }
                     .filter { filter.types.isEmpty() || QuestionType.valueOf(it.type) in filter.types }
